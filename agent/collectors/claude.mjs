@@ -202,9 +202,15 @@ async function claudeLimits(config) {
   return limits;
 }
 
+// 사용자가 평소 쓰는 claude를 먼저 고른다. 에이전트를 실행한 node와 같은 폴더에 설치된 것, 그다음 PATH 순서다.
+// 고정 경로에 남은 옛 버전(예: brew의 2.1.100)은 실행될 때 ~/.claude/settings.json을 자기 형식으로 다시 써서
+// 모르는 설정(훅의 args 등)을 지워 버린 적이 있다. 그래서 고정 경로는 마지막 대안으로만 쓴다.
 export function findClaudeBinary() {
+  const pathDirs = (process.env.PATH ?? "").split(path.delimiter).filter((d) => path.isAbsolute(d));
   const candidates = [
     process.env.CLAUDE_BIN,
+    path.join(path.dirname(process.execPath), "claude"),
+    ...pathDirs.map((d) => path.join(d, "claude")),
     "/opt/homebrew/bin/claude",
     "/usr/local/bin/claude",
     path.join(homedir(), ".local", "bin", "claude"),
